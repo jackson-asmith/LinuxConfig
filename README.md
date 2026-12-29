@@ -93,7 +93,7 @@ The included GitHub Actions workflow (`.github/workflows/lint.yml`) runs on ever
 - **Template coverage** — verifies all template variables are documented in `env.example`
 - **bats-core** — unit tests for all scripts
 
-Run ShellCheck locally against the scripts directory to match CI:
+Run ShellCheck locally against the scripts directory. CI pins version 0.12.0 in `lint.yml`, so use the same version to match it:
 
 ```bash
 shellcheck scripts/*.sh

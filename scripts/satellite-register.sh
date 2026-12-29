@@ -42,7 +42,7 @@ run rpm -Uvh --force \
     "http://${SATELLITE_SERVER}/pub/katello-ca-consumer-latest.noarch.rpm"
 
 # Register with Satellite — idempotency check runs regardless of dry-run mode.
-if subscription-manager status 2>/dev/null | grep -q 'Overall Status: Current'; then
+if grep -q 'Overall Status: Current' < <(subscription-manager status 2>/dev/null); then
     echo "System already registered and current, skipping registration."
 elif [[ "$DRY_RUN" == "true" ]]; then
     echo "[DRY RUN] subscription-manager register --org=${SATELLITE_ORG} --activationkey=*** --environment=${SATELLITE_ENV}"

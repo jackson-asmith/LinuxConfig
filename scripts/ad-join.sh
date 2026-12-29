@@ -41,8 +41,11 @@ run update-crypto-policies --set DEFAULT:AD-SUPPORT
 
 # Verify LDAP SRV records exist before attempting join
 if [[ "$DRY_RUN" != "true" ]]; then
-    dig -t SRV "_ldap._tcp.${AD_DOMAIN}" +short | grep -q '.' \
-        || { echo "ERROR: No LDAP SRV records found for ${AD_DOMAIN}" >&2; exit 1; }
+    # Check dig's exit status too: it prints connection errors to stdout.
+    if ! srv_records=$(dig -t SRV "_ldap._tcp.${AD_DOMAIN}" +short) || [[ -z "$srv_records" ]]; then
+        echo "ERROR: No LDAP SRV records found for ${AD_DOMAIN}" >&2
+        exit 1
+    fi
 else
     echo "[DRY RUN] dig -t SRV _ldap._tcp.${AD_DOMAIN} +short"
 fi
@@ -56,7 +59,7 @@ run bash -c "envsubst < '${SCRIPT_DIR}/../config/krb5.conf.tmpl' > /etc/krb5.con
 
 # Join domain — idempotency check runs regardless of dry-run mode so that
 # dry-run output reflects actual current state of the host.
-if realm list 2>/dev/null | grep -q "domain-name: ${AD_DOMAIN}"; then
+if grep -q "domain-name: ${AD_DOMAIN}" < <(realm list 2>/dev/null); then
     echo "Already joined to ${AD_DOMAIN}, skipping join."
 elif [[ "$DRY_RUN" == "true" ]]; then
     echo "[DRY RUN] realm join --user=${AD_JOIN_USER} ${AD_SERVER}"

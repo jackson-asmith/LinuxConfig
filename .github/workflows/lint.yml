@@ -22,6 +22,8 @@ jobs:
         with:
           scandir: "./scripts"
           severity: warning
+          # Pinned so new rules arrive on purpose. Dependabot doesn't update this.
+          version: v0.12.0
 
   validate-env-example:
     name: Validate env.example completeness
