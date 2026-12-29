@@ -102,3 +102,17 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"already registered"* ]]
 }
+
+# Output after the match must not turn it into a failure: grep -q exits early,
+# which kills a piped command with SIGPIPE and fails the check under pipefail.
+@test "skips registration when status prints more after the match" {
+    cat > "${MOCK_BIN}/subscription-manager" <<'EOF'
+#!/bin/bash
+echo "Overall Status: Current"
+seq 1 200000
+EOF
+    chmod +x "${MOCK_BIN}/subscription-manager"
+    run bash "${SCRIPTS_DIR}/satellite-register.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"already registered"* ]]
+}

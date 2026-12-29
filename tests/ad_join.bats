@@ -110,3 +110,17 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"Already joined"* ]]
 }
+
+# Output after the match must not turn it into a failure: grep -q exits early,
+# which kills a piped command with SIGPIPE and fails the check under pipefail.
+@test "skips realm join when realm list prints more after the match" {
+    cat > "${MOCK_BIN}/realm" <<EOF
+#!/bin/bash
+echo "  domain-name: ${AD_DOMAIN}"
+seq 1 200000
+EOF
+    chmod +x "${MOCK_BIN}/realm"
+    run bash "${SCRIPTS_DIR}/ad-join.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Already joined"* ]]
+}

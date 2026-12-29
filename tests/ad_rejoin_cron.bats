@@ -108,3 +108,17 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"already installed"* ]]
 }
+
+# Output after the match must not turn it into a failure: grep -q exits early,
+# which kills a piped command with SIGPIPE and fails the check under pipefail.
+@test "skips cron install when crontab prints more after the match" {
+    cat > "${MOCK_BIN}/crontab" <<EOF
+#!/bin/bash
+echo "0 0 * * * ${REJOIN_SCRIPT}"
+seq 1 200000
+EOF
+    chmod +x "${MOCK_BIN}/crontab"
+    run bash "${SCRIPTS_DIR}/ad-rejoin-cron.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"already installed"* ]]
+}
