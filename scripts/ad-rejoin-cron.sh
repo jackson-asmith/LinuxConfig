@@ -56,7 +56,7 @@ set -euo pipefail
 # shellcheck source=/etc/sssd/.ad-rejoin
 source /etc/sssd/.ad-rejoin
 
-if realm list | grep -q \"domain-name: \${AD_DOMAIN}\"; then
+if grep -q \"domain-name: \${AD_DOMAIN}\" < <(realm list); then
     exit 0
 fi
 

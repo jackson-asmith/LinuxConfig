@@ -122,3 +122,32 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"already installed"* ]]
 }
+
+# ── Generated rejoin script ───────────────────────────────────────────────────
+
+# A false "not joined" here makes the nightly job leave the domain.
+@test "generated script stays joined when realm list prints more after the match" {
+    bash "${SCRIPTS_DIR}/ad-rejoin-cron.sh" \
+        | sed -n '/^#!\/bin\/bash$/,/^SCRIPT$/p' \
+        | sed -e '/^SCRIPT$/d' -e '/^source /d' > "${MOCK_BIN}/rejoin.sh"
+    grep -q 'realm leave' "${MOCK_BIN}/rejoin.sh"
+
+    # Keep a failing run from touching the machine running the tests.
+    for cmd in sed sleep systemctl; do
+        mock_command "$cmd"
+    done
+    cat > "${MOCK_BIN}/realm" <<EOF
+#!/bin/bash
+echo "realm \$*" >> "${MOCK_BIN}/realm.log"
+if [[ "\$1" == "list" ]]; then
+    echo "  domain-name: ${AD_DOMAIN}"
+    exec seq 1 200000
+fi
+EOF
+    chmod +x "${MOCK_BIN}/realm"
+
+    run bash "${MOCK_BIN}/rejoin.sh"
+    [ "$status" -eq 0 ]
+    assert_mock_called realm "list"
+    [[ "$(cat "${MOCK_BIN}/realm.log")" != *"realm leave"* ]]
+}
